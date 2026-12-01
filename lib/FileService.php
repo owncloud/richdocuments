@@ -236,6 +236,16 @@ class FileService {
 	}
 
 	/**
+	 * Setup the filesystem of a user, to look files up as that user
+	 * outside of a logged in session (e.g. in a WOPI request)
+	 *
+	 * @param string $uid User ID
+	 */
+	public function setupUserFS(string $uid): void {
+		$this->setupFS($uid);
+	}
+
+	/**
 	 * Set the incognito mode
 	 *
 	 * @param bool $status Flag to enable or disable incognito mode
