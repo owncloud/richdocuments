@@ -38,6 +38,7 @@ use OCA\Richdocuments\AppConfig;
 use OCA\Richdocuments\Db;
 use OCA\Richdocuments\Helper;
 use OCA\Richdocuments\FileService;
+use OCA\Richdocuments\SlideLinkService;
 use OCA\Richdocuments\Http\DownloadResponse;
 use OCP\IUserManager;
 use OCP\IURLGenerator;
@@ -83,6 +84,11 @@ class WopiController extends Controller {
 	 */
 	private $secureRandom;
 
+	/**
+	 * @var SlideLinkService
+	 */
+	private $slideLinkService;
+
 	// Signifies LOOL that document has been changed externally in this storage
 	public const LOOL_STATUS_DOC_CHANGED = 1010;
 
@@ -96,7 +102,8 @@ class WopiController extends Controller {
 		FileService $fileService,
 		IURLGenerator $urlGenerator,
 		IUserManager $userManager,
-		ISecureRandom $secureRandom
+		ISecureRandom $secureRandom,
+		SlideLinkService $slideLinkService
 	) {
 		parent::__construct($appName, $request);
 		$this->l10n = $l10n;
@@ -107,6 +114,7 @@ class WopiController extends Controller {
 		$this->urlGenerator = $urlGenerator;
 		$this->userManager = $userManager;
 		$this->secureRandom = $secureRandom;
+		$this->slideLinkService = $slideLinkService;
 	}
 
 	/**
@@ -241,6 +249,10 @@ class WopiController extends Controller {
 			}
 		}
 
+		// slides are imported from other presentations by a local user who edits one
+		$supportsLinkAccess = $this->canAccessLinks($res)
+			&& $this->slideLinkService->isPresentation($file->getMimeType());
+
 		$result = [
 			// standard WOPI options
 			'BaseFileName' => $file->getName(),
@@ -264,7 +276,9 @@ class WopiController extends Controller {
 			'DisableCopy' => !$canExport, // disallow copying in document
 			// custom Collabora Online options
 			'WatermarkText' => $watermark,
-			'UserPrivateInfo' => $userPrivateInfo
+			'UserPrivateInfo' => $userPrivateInfo,
+			'SupportsLinkAccess' => $supportsLinkAccess,
+			'EnableRemoteSlideImport' => $supportsLinkAccess
 		];
 		
 		$this->logger->debug("CheckFileInfo: Result: {result}", ['app' => $this->appName, 'result' => $result]);
@@ -939,6 +953,79 @@ class WopiController extends Controller {
 			'owner' => $lockUser
 		]);
 		return new JSONResponse([], Http::STATUS_OK);
+	}
+
+	/**
+	 * @NoAdminRequired
+	 * @NoCSRFRequired
+	 * @PublicPage
+	 *
+	 * Collabora Online extension: resolves the persistent links the pages of
+	 * the open presentation store for their source presentations into files
+	 * the user of the token can read. The persistent link DEFAULTS asks for
+	 * the sources of the slide library offered to that user.
+	 */
+	public function wopiLinkAccess(string $documentId): JSONResponse {
+		$wopiToken = $this->request->getParam('access_token');
+
+		$this->logger->debug('LinkAccess: documentId {documentId}.', [
+			'app' => $this->appName,
+			'documentId' => $documentId
+		]);
+
+		$res = $this->getWopiInfoForToken($documentId, $wopiToken);
+		if (!$res) {
+			$this->logger->debug('LinkAccess: get token failed.', ['app' => $this->appName]);
+			return new JSONResponse([], Http::STATUS_FORBIDDEN);
+		}
+
+		if (!$this->canAccessLinks($res)) {
+			$this->logger->debug('LinkAccess: not allowed.', ['app' => $this->appName]);
+			return new JSONResponse([], Http::STATUS_FORBIDDEN);
+		}
+
+		$asked = $this->request->getParam('PersistentLinks');
+		if (!\is_array($asked)) {
+			return new JSONResponse([], Http::STATUS_BAD_REQUEST);
+		}
+		$asked = \array_values(\array_unique(\array_filter($asked, function ($link) {
+			return SlideLinkService::isValidPersistentLink($link);
+		})));
+		if ($asked === []) {
+			return new JSONResponse([], Http::STATUS_BAD_REQUEST);
+		}
+		$asked = \array_slice($asked, 0, SlideLinkService::MAX_LINKS);
+
+		$userId = $res['editor'];
+		$serverHost = $res['server_host'];
+		$openFileId = (int)$res['fileid'];
+
+		$links = [];
+		foreach ($asked as $persistentLink) {
+			if ($persistentLink !== SlideLinkService::DEFAULTS) {
+				$links[] = $this->slideLinkService->resolve($userId, $persistentLink, $serverHost, $openFileId);
+			}
+		}
+		if (\in_array(SlideLinkService::DEFAULTS, $asked, true)) {
+			$links = \array_merge(
+				$links,
+				$this->slideLinkService->getDefaults($userId, $serverHost, $openFileId, $asked)
+			);
+		}
+
+		return new JSONResponse(['Links' => $links], Http::STATUS_OK);
+	}
+
+	/**
+	 * Whether the session of the token may ask for linked presentations:
+	 * a local user editing the current version of the document
+	 */
+	private function canAccessLinks(array $res): bool {
+		return $this->slideLinkService->isEnabled()
+			&& $res['editor'] !== ''
+			&& !($res['attributes'] & WOPI::ATTR_FEDERATED)
+			&& ($res['attributes'] & WOPI::ATTR_CAN_UPDATE)
+			&& $res['version'] === '0';
 	}
 
 	private function getWopiInfoForToken(string $documentId, $wopiToken): ?array {
