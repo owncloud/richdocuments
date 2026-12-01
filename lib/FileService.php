@@ -249,7 +249,7 @@ class FileService {
 	 *
 	 * @param string $uid User ID
 	 */
-	protected function setupFS($uid): void {
+	public function setupFS($uid): void {
 		\OC_Util::tearDownFS();
 		\OC_Util::setupFS($uid);
 	}
