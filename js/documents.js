@@ -586,6 +586,8 @@ var documentsMain = {
 							// user instructed to restore the version
 							documentsMain.$deferredVersionRestoreAck.resolve();
 						}
+					} else if (msgId === 'UI_GetPermanentLink') {
+						documentsMain.onGetPermanentLink(args);
 					}
 				});
 
@@ -692,6 +694,54 @@ var documentsMain = {
 			documentsMain.overlay.documentOverlay('show');
 			documentsMain.prepareSession();
 		}
+	},
+
+	// The slide import pane of Collabora Online asks for a presentation of the
+	// storage to import slides from: let the user pick one, get a link to it for
+	// this user and register the link with the Collabora Online server.
+	onGetPermanentLink: function(args) {
+		if (!args || !args.Nonce || !args.Endpoint) {
+			return;
+		}
+
+		// the link carries an access token, it goes to Collabora Online only
+		var endpoint;
+		try {
+			endpoint = new URL(args.Endpoint);
+		} catch (exc) {
+			return;
+		}
+		if (endpoint.origin !== documentsMain._wopiOrigin()) {
+			return;
+		}
+
+		var failed = function() {
+			OC.Notification.showTemporary(t('richdocuments', 'The presentation could not be added.'));
+		};
+
+		OC.dialogs.filepicker(t('richdocuments', 'Add presentation'), function(path) {
+			if (!path) {
+				return;
+			}
+
+			$.post(OC.generateUrl('apps/richdocuments/ajax/documents/slidelink'), {
+				path: path
+			}).done(function(result) {
+				if (!result || !result.Link) {
+					failed();
+					return;
+				}
+
+				$.ajax({
+					type: 'POST',
+					url: endpoint.href,
+					contentType: 'application/json',
+					data: JSON.stringify({ Nonce: args.Nonce, Links: [result.Link] }),
+					// a request to another origin, it gets no request token of this server
+					crossDomain: true
+				}).fail(failed);
+			}).fail(failed);
+		}, false, args.MimeTypeFilter || null, true);
 	},
 
 	WOPIPostMessage: function(iframe, msgId, values) {
