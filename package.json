@@ -12,7 +12,7 @@
     "@ownclouders/extension-sdk": "12.5.1",
     "@ownclouders/prettier-config": "0.0.2",
     "@ownclouders/tsconfig": "0.0.7",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "axios": "^1.21.1",
     "easygettext": "https://github.com/owncloud/easygettext/archive/refs/tags/v2.18.2-oc.tar.gz",
     "eslint": "9.39.5",
