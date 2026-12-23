@@ -35,6 +35,8 @@ class AppConfig {
 		'doc_format' => '',
 		'menu_option' => '',
 		'canonical_webroot' => '',
+		'slide_import' => 'true',
+		'slide_library_folder' => '',
 	];
 
 	private $config;
@@ -203,5 +205,14 @@ class AppConfig {
 		}
 
 		return $tester;
+	}
+
+	/**
+	 * Check if importing slides from other presentations is offered
+	 *
+	 * @return bool
+	 */
+	public function slideImportEnabled() {
+		return \filter_var($this->getAppValue('slide_import'), FILTER_VALIDATE_BOOLEAN);
 	}
 }

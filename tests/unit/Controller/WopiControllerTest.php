@@ -23,6 +23,7 @@ namespace OCA\Richdocuments\Tests\Controller;
 use OCA\Richdocuments\Controller\WopiController;
 use OCA\Richdocuments\AppConfig;
 use OCA\Richdocuments\FileService;
+use OCA\Richdocuments\SlideLinkService;
 
 use OCP\IRequest;
 use OCP\IConfig;
@@ -119,7 +120,8 @@ class WopiControllerTest extends \Test\TestCase {
 			$this->fileService,
 			$this->urlGenerator,
 			$this->userManager,
-			$this->secureRandom
+			$this->secureRandom,
+			$this->createMock(SlideLinkService::class)
 		);
 	}
 
