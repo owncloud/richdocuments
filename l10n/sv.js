@@ -35,7 +35,7 @@ OC.L10N.register(
     "Spreadsheet" : "Kalkylblad",
     "Presentation" : "Presentation",
     "Drawing" : "Teckning",
-    "Could not create file" : "Det gick inte att skapa filen",
+    "Could not create file" : "Kunde inte skapa fil",
     "View/Edit in Collabora" : "Visa/redigera i Collabora",
     "Office" : "Kontor",
     "Invalid request parameters" : "Ogiltiga begärandeparametrar",
