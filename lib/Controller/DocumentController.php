@@ -302,6 +302,11 @@ class DocumentController extends Controller {
 		$response = new TemplateResponse('richdocuments', 'documents', $retVal, $renderAs);
 		$policy = new ContentSecurityPolicy();
 		$policy->addAllowedFrameDomain($this->domainOnly($wopiRemote));
+		if ($this->appConfig->slideImportEnabled()) {
+			// the presentation picked for slide import is registered with
+			// Collabora Online by this page
+			$policy->addAllowedConnectDomain($this->domainOnly($wopiRemote));
+		}
 		$policy->allowInlineScript(true);
 		$response->setContentSecurityPolicy($policy);
 

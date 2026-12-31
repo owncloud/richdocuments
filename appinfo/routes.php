@@ -19,6 +19,8 @@ $application->registerRoutes($this, [
 		['name' => 'Document#create', 'url' => 'ajax/documents/create', 'verb' => 'POST'],
 		['name' => 'Document#listAll', 'url' => 'ajax/documents/list', 'verb' => 'GET'],
 		['name' => 'Document#get', 'url' => 'ajax/documents/index/{fileId}', 'verb' => 'GET'],
+		// Collabora slide import API
+		['name' => 'SlideLink#create', 'url' => 'ajax/documents/slidelink', 'verb' => 'POST'],
 		// Collabora Document Revision API
 		['name' => 'DocumentRevision#list', 'url' => 'ajax/documents/revisions/{fileId}', 'verb' => 'GET'],
 		// Collabora Settings API
@@ -36,6 +38,7 @@ $application->registerRoutes($this, [
 		['name' => 'Wopi#wopiFileOperation', 'url' => 'wopi/files/{documentId}', 'verb' => 'POST'],
 		['name' => 'Wopi#wopiGetFile', 'url' => 'wopi/files/{documentId}/contents', 'verb' => 'GET'],
 		['name' => 'Wopi#wopiPutFile', 'url' => 'wopi/files/{documentId}/contents', 'verb' => 'POST'],
+		['name' => 'Wopi#wopiLinkAccess', 'url' => 'wopi/files/{documentId}/linkaccess', 'verb' => 'POST'],
 	],
 	'ocs' => [
 		['name' => 'OCSFederation#index', 'url' => '/api/v1/federation', 'verb' => 'GET'],
